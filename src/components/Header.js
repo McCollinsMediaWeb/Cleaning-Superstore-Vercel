@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import Icon from './Icon';
 import { mainNav } from '@/data/nav';
@@ -7,6 +8,8 @@ import { site } from '@/lib/site';
 import { useCart } from '@/context/CartContext';
 
 export default function Header() {
+  const pathname = usePathname() || '/';
+  const isAr = pathname.startsWith('/ar');
   const cart = useCart();
   const [city, setCity] = useState(site.defaultCity);
   const [open, setOpen] = useState(false);
@@ -29,7 +32,14 @@ export default function Header() {
               ))}
             </nav>
             <div className="bar-actions">
-              <Link className="lang" href="/ar" lang="ar" aria-label="Arabic site">عربي</Link>
+              <Link
+                className="lang"
+                href={isAr ? '/' : '/ar'}
+                lang={isAr ? 'en' : 'ar'}
+                aria-label={isAr ? 'English site' : 'Arabic site'}
+              >
+                {isAr ? 'English' : 'عربي'}
+              </Link>
               <Link className="icon-btn" href="/account" aria-label="Account"><Icon name="user" /></Link>
               <Link className="icon-btn" href="/cart" aria-label={`Cart, ${cart.count} items`}>
                 <Icon name="cart" />

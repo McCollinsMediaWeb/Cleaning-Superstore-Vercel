@@ -19,7 +19,7 @@ export const metadata = {
     siteName: site.name,
     locale: 'en_AE',
   },
-  robots: { index: true, follow: true },
+  robots: site.indexable ? { index: true, follow: true } : { index: false, follow: false },
 };
 
 export const viewport = {

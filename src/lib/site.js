@@ -10,14 +10,29 @@ function normalizeSiteUrl(raw) {
   }
 }
 
+function isSiteIndexable(url) {
+  const flag = (process.env.NEXT_PUBLIC_NOINDEX || '').trim().toLowerCase();
+  if (flag === 'true' || flag === '1') return false;
+  if (flag === 'false' || flag === '0') return true;
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === 'cleaningsuperstore.com' || host === 'www.cleaningsuperstore.com';
+  } catch {
+    return false;
+  }
+}
+
+const resolvedUrl = normalizeSiteUrl(
+  process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    process.env.VERCEL_URL
+);
+
 export const site = {
   name: 'Cleaning Superstore',
   tagline: 'Factory direct · Delivering across the UAE',
-  url: normalizeSiteUrl(
-    process.env.NEXT_PUBLIC_SITE_URL ||
-      process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-      process.env.VERCEL_URL
-  ),
+  url: resolvedUrl,
+  indexable: isSiteIndexable(resolvedUrl),
 
   freeDeliveryThreshold: 300,      // AED
   currency: 'AED',
