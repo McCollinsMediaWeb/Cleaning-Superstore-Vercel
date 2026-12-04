@@ -22,6 +22,7 @@ export const ACCESS_COOKIE = 'cs_ca_access';
 export const REFRESH_COOKIE = 'cs_ca_refresh';
 export const ID_COOKIE = 'cs_ca_id';
 export const EXP_COOKIE = 'cs_ca_exp';
+export const SIGNED_IN_COOKIE = 'cs_ca_signed_in';
 
 const DISCOVERY_TTL_MS = 5 * 60 * 1000;
 let cachedDiscovery = { key: '', expiresAt: 0, value: null };
@@ -211,12 +212,20 @@ export function setAuthCookies(response, tokens) {
   if (tokens.id_token) {
     response.cookies.set(ID_COOKIE, tokens.id_token, cookieBaseOpts(longMaxAge));
   }
+  response.cookies.set(SIGNED_IN_COOKIE, '1', {
+    ...cookieBaseOpts(longMaxAge),
+    httpOnly: false,
+  });
 }
 
 export function clearAuthCookies(response) {
   for (const name of [ACCESS_COOKIE, REFRESH_COOKIE, ID_COOKIE, EXP_COOKIE, OAUTH_COOKIE]) {
     response.cookies.set(name, '', cookieBaseOpts(0));
   }
+  response.cookies.set(SIGNED_IN_COOKIE, '', {
+    ...cookieBaseOpts(0),
+    httpOnly: false,
+  });
 }
 
 /* ------------------------------------------------------- GraphQL Execution */

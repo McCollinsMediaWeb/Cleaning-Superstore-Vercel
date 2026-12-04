@@ -9,6 +9,7 @@ import SiteFooter from '@/components/SiteFooter';
 import Icon from '@/components/Icon';
 import CartonSwitcher from '@/components/CartonSwitcher';
 import WhatsAppSignup from '@/components/WhatsAppSignup';
+import HomeCustomerHero from '@/components/HomeCustomerHero';
 import { homeBanners, homeHero, HERO_VARIANT, categoryArt } from '@/data/banners';
 import { problems } from '@/data/nav';
 import { getCollection, getCollections, getBrands } from '@/lib/data';
@@ -31,15 +32,8 @@ export default async function Home() {
 
   return (
     <>
-      {/* ---------- sign in prompt ---------- */}
-      <div className="signin">
-        <span className="ic"><Icon name="repeat" /></span>
-        <div>
-          <b>Been here before?</b>
-          <span>Sign in to reorder your usual in one tap.</span>
-        </div>
-        <Link href="/account">Sign in</Link>
-      </div>
+      {/* ---------- signed-in hero / sign in prompt ---------- */}
+      <HomeCustomerHero />
 
       {/* ---------- offers ---------- */}
       {HERO_VARIANT === 'A' ? (
