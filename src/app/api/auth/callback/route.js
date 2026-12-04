@@ -62,7 +62,8 @@ export async function GET(request) {
     response.cookies.set(OAUTH_COOKIE, '', { httpOnly: true, path: '/', maxAge: 0 });
     setAuthCookies(response, tokens);
     return response;
-  } catch {
+  } catch (err) {
+    console.error('[auth/callback]', err?.message || err);
     return failRedirect(origin, 'token-exchange-failed');
   }
 }

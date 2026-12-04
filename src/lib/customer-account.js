@@ -118,22 +118,17 @@ export async function discoverCustomerEndpoints() {
 
   const baseHost = storeDomain ? `https://${storeDomain}` : `https://shopify.com/${shopId}`;
   try {
-    const [oidc, api] = await Promise.allSettled([
-      fetchJson(`${baseHost}/.well-known/openid-configuration`),
-      fetchJson(`${baseHost}/.well-known/customer-account-api`),
-    ]);
-
-    const oidcData = oidc.status === 'fulfilled' ? oidc.value : null;
-    const apiData = api.status === 'fulfilled' ? api.value : null;
+    const oidcData = await fetchJson(`${baseHost}/.well-known/openid-configuration`).catch(() => null);
 
     const resolved = {
       authorizationEndpoint:
         process.env.SHOPIFY_CUSTOMER_AUTH_URL ||
         oidcData?.authorization_endpoint ||
         defaults.authorizationEndpoint,
+      // Keep server-to-server token & GraphQL calls on shopify.com so Cloudflare
+      // WAF on a custom account.* domain never 403-blocks serverless fetch().
       tokenEndpoint:
         process.env.SHOPIFY_CUSTOMER_TOKEN_URL ||
-        oidcData?.token_endpoint ||
         defaults.tokenEndpoint,
       logoutEndpoint:
         process.env.SHOPIFY_CUSTOMER_LOGOUT_URL ||
@@ -141,7 +136,6 @@ export async function discoverCustomerEndpoints() {
         defaults.logoutEndpoint,
       graphqlEndpoint:
         process.env.SHOPIFY_CUSTOMER_GRAPHQL_URL ||
-        apiData?.graphql_api ||
         defaults.graphqlEndpoint,
     };
 
