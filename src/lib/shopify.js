@@ -16,8 +16,11 @@
 
 export const SHOPIFY_API_VERSION = '2025-07';
 
-const domain = process.env.SHOPIFY_STORE_DOMAIN || '';
-const token = process.env.SHOPIFY_STOREFRONT_TOKEN || '';
+const domain = (process.env.SHOPIFY_STORE_DOMAIN || '')
+  .trim()
+  .replace(/^https?:\/\//i, '')
+  .replace(/\/+$/, '');
+const token = (process.env.SHOPIFY_STOREFRONT_TOKEN || '').trim();
 
 export const isConfigured = Boolean(domain && token);
 

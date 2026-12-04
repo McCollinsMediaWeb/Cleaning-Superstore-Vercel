@@ -1,8 +1,19 @@
 /* Single source of truth for the things that change. Prepared by McCollins Media. */
+function normalizeSiteUrl(raw) {
+  const cleaned = String(raw || '').trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+  if (!cleaned) return 'https://cleaningsuperstore.com';
+  const withProto = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+  try {
+    return new URL(withProto).origin;
+  } catch {
+    return 'https://cleaningsuperstore.com';
+  }
+}
+
 export const site = {
   name: 'Cleaning Superstore',
   tagline: 'Factory direct · Delivering across the UAE',
-  url: process.env.NEXT_PUBLIC_SITE_URL || 'https://cleaningsuperstore.com',
+  url: normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL),
 
   freeDeliveryThreshold: 300,      // AED
   currency: 'AED',

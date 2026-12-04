@@ -30,7 +30,10 @@ export function getCustomerAccountConfig() {
   return {
     clientId: (process.env.NEXT_PUBLIC_CUSTOMER_ACCOUNT_CLIENT_ID || '').trim(),
     shopId: (process.env.NEXT_PUBLIC_CUSTOMER_ACCOUNT_SHOP_ID || '').trim(),
-    storeDomain: (process.env.SHOPIFY_STORE_DOMAIN || '').trim(),
+    storeDomain: (process.env.SHOPIFY_STORE_DOMAIN || '')
+      .trim()
+      .replace(/^https?:\/\//i, '')
+      .replace(/\/+$/, ''),
   };
 }
 
