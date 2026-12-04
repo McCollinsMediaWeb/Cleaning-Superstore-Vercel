@@ -17,6 +17,7 @@
    ============================================================================= */
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { resolveDesignCollectionHandle } from '@/lib/data';
 
 export async function POST(request) {
   const secret = process.env.REVALIDATE_SECRET;
@@ -34,7 +35,11 @@ export async function POST(request) {
   const paths = ['/', '/categories', '/collections'];
 
   if (topic.startsWith('collections/')) {
-    if (handle) paths.push(`/collections/${handle}`);
+    if (handle) {
+      paths.push(`/collections/${handle}`);
+      const aliased = resolveDesignCollectionHandle(handle);
+      if (aliased !== handle) paths.push(`/collections/${aliased}`);
+    }
   } else {
     if (handle) paths.push(`/products/${handle}`);
     // Collections a product sits in are not in the webhook payload, so refresh

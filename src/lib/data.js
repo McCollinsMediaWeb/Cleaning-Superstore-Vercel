@@ -36,6 +36,33 @@ const BY_VARIANT = new Map(
 );
 const BY_SKU = new Map(productsJson.filter((p) => p.sku).map((p) => [p.sku.toLowerCase(), p]));
 
+/**
+ * Maps the storefront design's clean collection handles to the live Shopify
+ * handles on cleany-genie.myshopify.com without touching live Shopify URLs.
+ */
+const SHOPIFY_COLLECTION_ALIASES = {
+  cleaning: 'cleaning-chemicals',
+  laundry: 'laundry-care',
+  kitchen: 'kitchen-care',
+  washroom: 'washroom-care',
+  'personal-care': 'personal-hygiene',
+  paper: 'paper-products',
+  'bin-bags': 'garbage-bags',
+  'baby-and-kids': 'baby-care',
+  'cleaning-essentials': 'cleaning-accessories',
+  'shop-by-carton': 'shop-by-carton-1',
+  deals: 'combo-offers',
+  'best-sellers': 'bestsellers',
+};
+
+const DESIGN_BY_SHOPIFY_HANDLE = new Map(
+  Object.entries(SHOPIFY_COLLECTION_ALIASES).map(([design, shopify]) => [shopify, design])
+);
+
+export function resolveDesignCollectionHandle(shopifyHandle) {
+  return DESIGN_BY_SHOPIFY_HANDLE.get(shopifyHandle) || shopifyHandle;
+}
+
 /** Which mode the site is running in. Shown in the Vercel build log. */
 export const dataSource = isConfigured ? 'shopify' : 'static-json';
 if (typeof window === 'undefined') {
@@ -153,16 +180,46 @@ export async function resolveOrderLineItems(orders = []) {
 
 export async function getCollections() {
   if (!isConfigured) return collectionsJson;
-  const d = await storefront(QUERY_COLLECTIONS, { first: 50 });
-  // Keep the tints and ordering from the design, matched on handle.
-  const design = new Map(collectionsJson.map((c) => [c.handle, c]));
-  return (d.collections?.nodes || []).map((n) => ({
-    handle: n.handle,
-    title: n.title,
-    subtitle: design.get(n.handle)?.subtitle || (n.description || '').slice(0, 120),
-    tint: design.get(n.handle)?.tint || '#F5F5F7',
-    productHandles: [],
-  }));
+  const nodes = [];
+  let after = null;
+  for (let i = 0; i < 4; i += 1) {
+    const d = await storefront(QUERY_COLLECTIONS, { first: 100, after });
+    nodes.push(...(d.collections?.nodes || []));
+    if (!d.collections?.pageInfo?.hasNextPage) break;
+    after = d.collections.pageInfo.endCursor;
+  }
+
+  const byShopifyHandle = new Map(nodes.map((n) => [n.handle, n]));
+  const seen = new Set();
+  const ordered = [];
+
+  // Keep the design's 14 core collections first with their titles, subtitles and tints.
+  for (const design of collectionsJson) {
+    const shopifyHandle = SHOPIFY_COLLECTION_ALIASES[design.handle] || design.handle;
+    const match = byShopifyHandle.get(shopifyHandle) || byShopifyHandle.get(design.handle);
+    if (!match) continue;
+    seen.add(match.handle);
+    ordered.push({
+      handle: design.handle,
+      title: design.title || match.title,
+      subtitle: design.subtitle || (match.description || '').slice(0, 120),
+      tint: design.tint || '#F5F5F7',
+      productHandles: [],
+    });
+  }
+
+  for (const n of nodes) {
+    if (seen.has(n.handle) || n.handle === 'frontpage') continue;
+    ordered.push({
+      handle: n.handle,
+      title: n.title,
+      subtitle: (n.description || '').slice(0, 120),
+      tint: '#F5F5F7',
+      productHandles: [],
+    });
+  }
+
+  return ordered;
 }
 
 export async function getCollection(handle) {
@@ -171,11 +228,19 @@ export async function getCollection(handle) {
     if (!c) return null;
     return { ...c, products: await getProducts(c.productHandles) };
   }
-  const d = await storefront(QUERY_COLLECTION, { handle, first: 60 });
+  const shopifyHandle = SHOPIFY_COLLECTION_ALIASES[handle] || handle;
+  const d = await storefront(QUERY_COLLECTION, { handle: shopifyHandle, first: 60 });
   const c = toCollection(d.collection);
   if (!c) return null;
-  const design = collectionsJson.find((x) => x.handle === handle);
-  return { ...c, subtitle: design?.subtitle || c.subtitle, tint: design?.tint || c.tint };
+  const designHandle = resolveDesignCollectionHandle(shopifyHandle);
+  const design = collectionsJson.find((x) => x.handle === designHandle || x.handle === handle);
+  return {
+    ...c,
+    handle: design?.handle || handle,
+    title: design?.title || c.title,
+    subtitle: design?.subtitle || c.subtitle,
+    tint: design?.tint || c.tint,
+  };
 }
 
 export async function getCollectionProducts(handle) {

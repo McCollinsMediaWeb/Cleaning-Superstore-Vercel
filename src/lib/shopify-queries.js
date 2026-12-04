@@ -56,9 +56,10 @@ export const QUERY_COLLECTION = /* GraphQL */ `
 `;
 
 export const QUERY_COLLECTIONS = /* GraphQL */ `
-  query Collections($first: Int!) {
-    collections(first: $first) {
+  query Collections($first: Int!, $after: String) {
+    collections(first: $first, after: $after) {
       nodes { handle title description }
+      pageInfo { hasNextPage endCursor }
     }
   }
 `;
