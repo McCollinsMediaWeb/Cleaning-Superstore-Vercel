@@ -13,7 +13,11 @@ function normalizeSiteUrl(raw) {
 export const site = {
   name: 'Cleaning Superstore',
   tagline: 'Factory direct · Delivering across the UAE',
-  url: normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL),
+  url: normalizeSiteUrl(
+    process.env.NEXT_PUBLIC_SITE_URL ||
+      process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+      process.env.VERCEL_URL
+  ),
 
   freeDeliveryThreshold: 300,      // AED
   currency: 'AED',
